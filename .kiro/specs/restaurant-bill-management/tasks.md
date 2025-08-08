@@ -45,7 +45,9 @@
     - Create tests for session management
     - _Requirements: 10.4, 10.5_
 
-- [ ] 3. Create database schema and data access layer
+- [x] 3. Create database schema and data access layer
+
+
 
 
 
@@ -68,7 +70,8 @@
     - Write unit tests for repository functions
     - _Requirements: 10.5, 10.6_
 
-  - [-] 3.3 Set up Redis caching layer
+  - [x] 3.3 Set up Redis caching layer
+
 
     - Implement caching strategies for frequently accessed data
     - Create cache invalidation mechanisms
@@ -77,7 +80,10 @@
     - _Requirements: 10.5_
 
 - [ ] 4. Build menu management system
-  - [ ] 4.1 Create menu item CRUD operations
+
+
+  - [-] 4.1 Create menu item CRUD operations
+
     - Implement endpoints for creating, reading, updating, and deleting menu items
     - Add validation for menu item data (price, name, category)
     - Create category management functionality
@@ -99,6 +105,7 @@
     - _Requirements: 4.4, 3.4_
 
 - [ ] 5. Develop order management system
+
   - [ ] 5.1 Create order creation and modification endpoints
     - Implement order placement with menu item validation
     - Add order modification functionality with business rules
@@ -115,13 +122,14 @@
     - _Requirements: 2.1, 2.4, 2.5_
 
   - [ ] 5.3 Build order priority and workflow management
-    - Implement priority order marking system
+     - Implement priority order marking system
     - Create kitchen workflow optimization logic
     - Add order queue management for different preparation stations
     - Write tests for workflow management
     - _Requirements: 2.6, 2.7_
 
 - [ ] 6. Implement billing and payment system
+
   - [ ] 6.1 Create bill generation with itemized breakdown
     - Implement automatic bill creation from completed orders
     - Add tax calculation based on local regulations
@@ -151,6 +159,7 @@
     - _Requirements: 3.6_
 
 - [ ] 7. Create inventory management system
+
   - [ ] 7.1 Implement stock level tracking and monitoring
     - Create real-time inventory tracking with automatic updates
     - Implement low stock alert system with configurable thresholds
