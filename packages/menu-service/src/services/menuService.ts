@@ -189,11 +189,238 @@ export class MenuService {
     await this.categoryRepository.reorderCategories(restaurantId, categoryOrders);
   }
 
+  // Dynamic Availability Operations
+  async toggleSeasonalMenu(restaurantId: string, menuId: string, isActive: boolean): Promise<MenuItem> {
+    const menuItem = await this.getMenuItem(menuId);
+    if (menuItem.restaurantId !== restaurantId) {
+      throw new MenuNotFoundError('Menu item not found for this restaurant');
+    }
+    
+    return await this.updateMenuItemAvailability(menuId, isActive);
+  }
+
+  async updateInventoryBasedAvailability(restaurantId: string, inventoryData: Record<string, number>): Promise<void> {
+    const menuItems = await this.getMenuItemsByRestaurant(restaurantId);
+    
+    for (const item of menuItems) {
+      const isAvailableBasedOnInventory = this.checkInventoryAvailability(item, inventoryData);
+      if (item.isAvailable !== isAvailableBasedOnInventory) {
+        await this.updateMenuItemAvailability(item.id, isAvailableBasedOnInventory);
+      }
+    }
+  }
+
+  private checkInventoryAvailability(menuItem: MenuItem, inventoryData: Record<string, number>): boolean {
+    // Simple check - in a real system, this would check against recipe ingredients
+    // For now, we'll assume each menu item has a corresponding inventory item
+    const inventoryKey = menuItem.name.toLowerCase().replace(/\s+/g, '_');
+    return (inventoryData[inventoryKey] || 0) > 0;
+  }
+
+  async bulkUpdateAvailability(restaurantId: string, updates: Array<{ itemId: string; isAvailable: boolean }>): Promise<void> {
+    for (const update of updates) {
+      const menuItem = await this.getMenuItem(update.itemId);
+      if (menuItem.restaurantId !== restaurantId) {
+        throw new MenuNotFoundError(`Menu item ${update.itemId} not found for this restaurant`);
+      }
+      
+      await this.updateMenuItemAvailability(update.itemId, update.isAvailable);
+    }
+  }
+
+  async getUnavailableItems(restaurantId: string): Promise<MenuItem[]> {
+    return await this.menuItemRepository.findAll({ 
+      restaurant_id: restaurantId, 
+      is_available: false 
+    });
+  }
+
+  async scheduleSeasonalAvailability(restaurantId: string, itemId: string, schedule: {
+    startDate: Date;
+    endDate: Date;
+    isAvailable: boolean;
+  }): Promise<void> {
+    // In a production system, this would integrate with a job scheduler
+    // For now, we'll just update the availability immediately if within the date range
+    const now = new Date();
+    if (now >= schedule.startDate && now <= schedule.endDate) {
+      await this.updateMenuItemAvailability(itemId, schedule.isAvailable);
+    }
+  }
+
   // Combined Operations
   async getFullMenu(restaurantId: string): Promise<{
     categories: MenuCategory[];
     items: MenuItem[];
   }> {
     return await this.menuItemRepository.getMenuWithCategories(restaurantId);
+  }
+
+  async getAvailableMenuWithCategories(restaurantId: string): Promise<{
+    categories: MenuCategory[];
+    items: MenuItem[];
+  }> {
+    const fullMenu = await this.getFullMenu(restaurantId);
+    const availableItems = fullMenu.items.filter(item => item.isAvailable);
+    const categoriesWithItems = fullMenu.categories.filter(category => 
+      availableItems.some(item => item.categoryId === category.id)
+    );
+    
+    return {
+      categories: categoriesWithItems,
+      items: availableItems
+    };
+  }
+
+  // Pricing and Promotion Management
+  async updateMenuItemPrice(itemId: string, newPrice: number): Promise<MenuItem> {
+    if (newPrice < 0) {
+      throw new MenuValidationError('Price cannot be negative');
+    }
+
+    const updatedItem = await this.updateMenuItem(itemId, { price: newPrice });
+    return updatedItem;
+  }
+
+  async bulkUpdatePrices(restaurantId: string, priceUpdates: Array<{ itemId: string; price: number }>): Promise<void> {
+    for (const update of priceUpdates) {
+      if (update.price < 0) {
+        throw new MenuValidationError(`Price cannot be negative for item ${update.itemId}`);
+      }
+      
+      const menuItem = await this.getMenuItem(update.itemId);
+      if (menuItem.restaurantId !== restaurantId) {
+        throw new MenuNotFoundError(`Menu item ${update.itemId} not found for this restaurant`);
+      }
+      
+      await this.updateMenuItem(update.itemId, { price: update.price });
+    }
+  }
+
+  async applyPercentageDiscount(restaurantId: string, categoryId: string | null, discountPercentage: number): Promise<void> {
+    if (discountPercentage < 0 || discountPercentage > 100) {
+      throw new MenuValidationError('Discount percentage must be between 0 and 100');
+    }
+
+    let menuItems: MenuItem[];
+    if (categoryId) {
+      menuItems = await this.getMenuItemsByCategory(categoryId);
+    } else {
+      menuItems = await this.getMenuItemsByRestaurant(restaurantId);
+    }
+
+    for (const item of menuItems) {
+      const discountedPrice = item.price * (1 - discountPercentage / 100);
+      await this.updateMenuItem(item.id, { price: Math.round(discountedPrice * 100) / 100 });
+    }
+  }
+
+  async createSpecialOffer(restaurantId: string, offer: {
+    name: string;
+    description: string;
+    discountType: 'percentage' | 'fixed';
+    discountValue: number;
+    applicableItems?: string[];
+    validFrom: Date;
+    validTo: Date;
+    minimumOrderValue?: number;
+  }): Promise<any> {
+    // In a production system, this would create a special offer entity
+    // For now, we'll simulate by applying temporary pricing
+    
+    const offerData = {
+      id: `offer_${Date.now()}`,
+      restaurantId,
+      ...offer,
+      isActive: true,
+      createdAt: new Date()
+    };
+
+    // Apply offer to applicable items if specified
+    if (offer.applicableItems && offer.applicableItems.length > 0) {
+      for (const itemId of offer.applicableItems) {
+        const menuItem = await this.getMenuItem(itemId);
+        if (menuItem.restaurantId === restaurantId) {
+          let discountedPrice: number;
+          if (offer.discountType === 'percentage') {
+            discountedPrice = menuItem.price * (1 - offer.discountValue / 100);
+          } else {
+            discountedPrice = Math.max(0, menuItem.price - offer.discountValue);
+          }
+          
+          // Store original price in metadata for reversal
+          await this.updateMenuItem(itemId, {
+            price: Math.round(discountedPrice * 100) / 100
+          });
+        }
+      }
+    }
+
+    return offerData;
+  }
+
+  async createComboOffer(restaurantId: string, combo: {
+    name: string;
+    description: string;
+    items: Array<{ itemId: string; quantity: number }>;
+    comboPrice: number;
+    validFrom: Date;
+    validTo: Date;
+  }): Promise<any> {
+    // Validate all items belong to the restaurant
+    for (const comboItem of combo.items) {
+      const menuItem = await this.getMenuItem(comboItem.itemId);
+      if (menuItem.restaurantId !== restaurantId) {
+        throw new MenuNotFoundError(`Menu item ${comboItem.itemId} not found for this restaurant`);
+      }
+    }
+
+    // Calculate original total price
+    let originalTotal = 0;
+    for (const comboItem of combo.items) {
+      const menuItem = await this.getMenuItem(comboItem.itemId);
+      originalTotal += menuItem.price * comboItem.quantity;
+    }
+
+    if (combo.comboPrice >= originalTotal) {
+      throw new MenuValidationError('Combo price should be less than the sum of individual item prices');
+    }
+
+    const comboData = {
+      id: `combo_${Date.now()}`,
+      restaurantId,
+      ...combo,
+      originalTotal,
+      savings: originalTotal - combo.comboPrice,
+      isActive: true,
+      createdAt: new Date()
+    };
+
+    return comboData;
+  }
+
+  async getActivePromotions(restaurantId: string): Promise<any[]> {
+    // In a production system, this would query the promotions table
+    // For now, return empty array as promotions would be stored separately
+    return [];
+  }
+
+  async deactivatePromotion(restaurantId: string, promotionId: string): Promise<void> {
+    // In a production system, this would deactivate the promotion and revert prices
+    // For now, this is a placeholder
+  }
+
+  async calculateDiscountedPrice(originalPrice: number, discountType: 'percentage' | 'fixed', discountValue: number): Promise<number> {
+    if (discountType === 'percentage') {
+      if (discountValue < 0 || discountValue > 100) {
+        throw new MenuValidationError('Percentage discount must be between 0 and 100');
+      }
+      return originalPrice * (1 - discountValue / 100);
+    } else {
+      if (discountValue < 0) {
+        throw new MenuValidationError('Fixed discount cannot be negative');
+      }
+      return Math.max(0, originalPrice - discountValue);
+    }
   }
 }

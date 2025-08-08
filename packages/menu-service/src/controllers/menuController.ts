@@ -229,4 +229,335 @@ export class MenuController {
       next(error);
     }
   };
+
+  // Get available menu items only
+  getAvailableMenuItems = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId } = req.params;
+      const menuItems = await this.menuService.getAvailableMenuItems(restaurantId);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: menuItems,
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Get unavailable menu items
+  getUnavailableItems = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId } = req.params;
+      const menuItems = await this.menuService.getUnavailableItems(restaurantId);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: menuItems,
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Get available menu with categories
+  getAvailableMenuWithCategories = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId } = req.params;
+      const menu = await this.menuService.getAvailableMenuWithCategories(restaurantId);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: menu,
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Toggle seasonal menu
+  toggleSeasonalMenu = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId, menuId } = req.params;
+      const { isActive } = req.body;
+      
+      if (typeof isActive !== 'boolean') {
+        throw new MenuError('isActive must be a boolean value', 400, 'INVALID_ACTIVE_STATUS');
+      }
+      
+      const menuItem = await this.menuService.toggleSeasonalMenu(restaurantId, menuId, isActive);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: menuItem,
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Bulk update availability
+  bulkUpdateAvailability = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId } = req.params;
+      const { updates } = req.body;
+      
+      if (!Array.isArray(updates)) {
+        throw new MenuError('updates must be an array', 400, 'INVALID_UPDATES_FORMAT');
+      }
+      
+      await this.menuService.bulkUpdateAvailability(restaurantId, updates);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: { message: 'Availability updated for all items successfully' },
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Update inventory-based availability
+  updateInventoryBasedAvailability = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId } = req.params;
+      const { inventoryData } = req.body;
+      
+      if (!inventoryData || typeof inventoryData !== 'object') {
+        throw new MenuError('inventoryData must be an object', 400, 'INVALID_INVENTORY_DATA');
+      }
+      
+      await this.menuService.updateInventoryBasedAvailability(restaurantId, inventoryData);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: { message: 'Menu availability updated based on inventory' },
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Schedule seasonal availability
+  scheduleSeasonalAvailability = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId, itemId } = req.params;
+      const { startDate, endDate, isAvailable } = req.body;
+      
+      if (!startDate || !endDate || typeof isAvailable !== 'boolean') {
+        throw new MenuError('startDate, endDate, and isAvailable are required', 400, 'INVALID_SCHEDULE_DATA');
+      }
+      
+      const schedule = {
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+        isAvailable
+      };
+      
+      await this.menuService.scheduleSeasonalAvailability(restaurantId, itemId, schedule);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: { message: 'Seasonal availability scheduled successfully' },
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Update menu item price
+  updateMenuItemPrice = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { id } = req.params;
+      const { price } = req.body;
+      
+      if (typeof price !== 'number' || price < 0) {
+        throw new MenuError('Valid price is required and must be non-negative', 400, 'INVALID_PRICE');
+      }
+      
+      const menuItem = await this.menuService.updateMenuItemPrice(id, price);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: menuItem,
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Bulk update prices
+  bulkUpdatePrices = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId } = req.params;
+      const { priceUpdates } = req.body;
+      
+      if (!Array.isArray(priceUpdates)) {
+        throw new MenuError('priceUpdates must be an array', 400, 'INVALID_PRICE_UPDATES_FORMAT');
+      }
+      
+      await this.menuService.bulkUpdatePrices(restaurantId, priceUpdates);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: { message: 'Prices updated successfully' },
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Apply percentage discount
+  applyPercentageDiscount = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId } = req.params;
+      const { categoryId, discountPercentage } = req.body;
+      
+      if (typeof discountPercentage !== 'number' || discountPercentage < 0 || discountPercentage > 100) {
+        throw new MenuError('Valid discount percentage (0-100) is required', 400, 'INVALID_DISCOUNT_PERCENTAGE');
+      }
+      
+      await this.menuService.applyPercentageDiscount(restaurantId, categoryId || null, discountPercentage);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: { message: 'Discount applied successfully' },
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Create special offer
+  createSpecialOffer = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId } = req.params;
+      const offer = req.body;
+      
+      if (!offer.name || !offer.discountType || typeof offer.discountValue !== 'number') {
+        throw new MenuError('name, discountType, and discountValue are required', 400, 'INVALID_OFFER_DATA');
+      }
+      
+      const createdOffer = await this.menuService.createSpecialOffer(restaurantId, offer);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: createdOffer,
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Create combo offer
+  createComboOffer = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId } = req.params;
+      const combo = req.body;
+      
+      if (!combo.name || !combo.items || !Array.isArray(combo.items) || typeof combo.comboPrice !== 'number') {
+        throw new MenuError('name, items array, and comboPrice are required', 400, 'INVALID_COMBO_DATA');
+      }
+      
+      const createdCombo = await this.menuService.createComboOffer(restaurantId, combo);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: createdCombo,
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.status(201).json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Get active promotions
+  getActivePromotions = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { restaurantId } = req.params;
+      const promotions = await this.menuService.getActivePromotions(restaurantId);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: promotions,
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  // Calculate discounted price
+  calculateDiscountedPrice = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { originalPrice, discountType, discountValue } = req.body;
+      
+      if (typeof originalPrice !== 'number' || !discountType || typeof discountValue !== 'number') {
+        throw new MenuError('originalPrice, discountType, and discountValue are required', 400, 'INVALID_CALCULATION_DATA');
+      }
+      
+      const discountedPrice = await this.menuService.calculateDiscountedPrice(originalPrice, discountType, discountValue);
+      
+      const response: ApiResponse = {
+        success: true,
+        data: { originalPrice, discountedPrice, savings: originalPrice - discountedPrice },
+        timestamp: new Date().toISOString(),
+        requestId: req.headers['x-request-id'] as string || 'unknown'
+      };
+      
+      res.json(response);
+    } catch (error) {
+      next(error);
+    }
+  };
 }

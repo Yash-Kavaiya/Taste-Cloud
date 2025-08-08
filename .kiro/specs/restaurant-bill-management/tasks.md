@@ -104,16 +104,24 @@
     - Write tests for pricing and promotion features
     - _Requirements: 4.4, 3.4_
 
-- [ ] 5. Develop order management system
+- [x] 5. Develop order management system
 
-  - [ ] 5.1 Create order creation and modification endpoints
+
+
+
+
+
+  - [x] 5.1 Create order creation and modification endpoints
+
     - Implement order placement with menu item validation
     - Add order modification functionality with business rules
     - Create order cancellation with proper authorization
     - Write comprehensive tests for order operations
     - _Requirements: 2.2, 2.3_
 
-  - [ ] 5.2 Implement real-time order status tracking
+  - [x] 5.2 Implement real-time order status tracking
+
+
     - Set up WebSocket connections for live order updates
     - Create order status change notifications
     - Implement kitchen display integration
@@ -121,16 +129,22 @@
     - Write tests for real-time functionality
     - _Requirements: 2.1, 2.4, 2.5_
 
-  - [ ] 5.3 Build order priority and workflow management
+  - [x] 5.3 Build order priority and workflow management
+
+
      - Implement priority order marking system
     - Create kitchen workflow optimization logic
     - Add order queue management for different preparation stations
     - Write tests for workflow management
     - _Requirements: 2.6, 2.7_
+-
 
-- [ ] 6. Implement billing and payment system
+- [-] 6. Implement billing and payment system
 
-  - [ ] 6.1 Create bill generation with itemized breakdown
+
+  - [x] 6.1 Create bill generation with itemized breakdown
+
+
     - Implement automatic bill creation from completed orders
     - Add tax calculation based on local regulations
     - Create itemized bill display with proper formatting
@@ -157,10 +171,14 @@
     - Create email receipt delivery system
     - Write tests for receipt generation
     - _Requirements: 3.6_
+-
 
-- [ ] 7. Create inventory management system
+- [-] 7. Create inventory management system
+
 
   - [ ] 7.1 Implement stock level tracking and monitoring
+
+
     - Create real-time inventory tracking with automatic updates
     - Implement low stock alert system with configurable thresholds
     - Add inventory reporting and analytics
@@ -188,7 +206,10 @@
     - Write tests for waste management features
     - _Requirements: 8.6_
 
-- [ ] 8. Build table and reservation management
+
+- [-] 8. Build table and reservation management
+
+
   - [ ] 8.1 Create interactive floor plan system
     - Implement visual table layout with drag-and-drop functionality
     - Add real-time table status updates (occupied, available, cleaning)
@@ -208,9 +229,13 @@
     - Create queue optimization based on table turnover
     - Add SMS/email notifications for table availability
     - Write tests for queue management
+
+
     - _Requirements: 5.4_
 
+
 - [ ] 9. Develop customer relationship management
+
   - [ ] 9.1 Create customer database and profile management
     - Implement customer registration and profile creation
     - Add order history tracking and display

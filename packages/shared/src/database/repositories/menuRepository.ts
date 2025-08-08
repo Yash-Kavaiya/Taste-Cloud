@@ -146,6 +146,10 @@ export class MenuItemRepository extends BaseRepository {
       items: itemsResult.rows
     };
   }
+
+  async findAll<T>(conditions: Record<string, any>): Promise<T[]> {
+    return super.findAll<T>(conditions);
+  }
 }
 
 export class MenuCategoryRepository extends BaseRepository {
